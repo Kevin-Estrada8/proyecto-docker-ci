@@ -1,0 +1,36 @@
+language: minimal
+
+os: linux
+dist: noble
+
+services:
+  - docker
+
+before_script:
+  - docker --version
+  - docker compose version
+  - docker compose config
+  - docker compose up --build -d
+  - docker compose ps
+
+script:
+  - |
+      for intento in 1 2 3 4 5 6; do
+        respuesta=$(curl -s http://localhost:5000 || true)
+
+        if echo "$respuesta" | grep -q "Conexion exitosa"; then
+          echo "Prueba exitosa: Flask se comunico con PostgreSQL"
+          exit 0
+        fi
+
+        echo "Intento $intento: la aplicacion aun no esta lista"
+        sleep 5
+      done
+
+      echo "ERROR: la aplicacion no respondio correctamente"
+      docker compose logs
+      exit 1
+
+after_script:
+  - docker compose logs
+  - docker compose down -v
